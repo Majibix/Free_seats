@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hall Occupancy AI</title>
+  <style>
+    :root{
+      /* Мягкая зелёная палитра (без кислотности) */
+      --bg0:#07120f;
+      --bg1:#0b1f18;
+      --card:rgba(255,255,255,.06);
+      --card2:rgba(255,255,255,.04);
+      --border:rgba(255,255,255,.10);
+      --text:#e9fff7;
+      --muted:#a9d6c6;
+
+      --g1:#6ee7b7;   /* mint */
+      --g2:#34d399;   /* emerald */
+      --g3:#10b981;   /* green */
+      --btn:rgba(16,185,129,.18);
+      --btn2:rgba(110,231,183,.18);
+
+      --ok:#6ee7b7;
+      --err:#fb7185;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(900px 550px at 15% 10%, rgba(16,185,129,.25) 0%, transparent 55%),
+        radial-gradient(800px 500px at 90% 0%, rgba(110,231,183,.18) 0%, transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+    }
+
+    .wrap{
+      max-width: 1200px;
+      margin: 28px auto 44px;
+      padding: 0 18px;
+    }
+
+    .top{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:14px;
+      padding: 6px 2px 2px;
+    }
+
+    h1{
+      margin:0;
+      font-size: 30px;
+      letter-spacing:.2px;
+      line-height:1.15;
+    }
+
+    .subtitle{
+      margin-top:6px;
+      color:var(--muted);
+      font-size: 15px;
+    }
+
+    .pill{
+      font-size: 13px;
+      color: var(--muted);
+      border:1px solid rgba(110,231,183,.18);
+      background: rgba(16,185,129,.08);
+      padding: 8px 10px;
+      border-radius: 999px;
+      white-space:nowrap;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    @media(min-width: 980px){
+      .grid{ grid-template-columns: 1.35fr .65fr; }
+    }
+
+    .card{
+      background: linear-gradient(180deg, var(--card), var(--card2));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 18px 55px rgba(0,0,0,.35);
+      backdrop-filter: blur(6px);
+    }
+
+    .row{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    input[type=file]{
+      width:100%;
+      padding: 14px 14px;
+      border-radius: 16px;
+      border: 1px dashed rgba(110,231,183,.25);
+      background: rgba(0,0,0,.20);
+      color: var(--muted);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .btns{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 12px;
+    }
+
+    button{
+      cursor:pointer;
+      padding: 12px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(110,231,183,.22);
+      background: var(--btn);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 15px;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+    }
+    button:hover{
+      background: rgba(16,185,129,.26);
+      border-color: rgba(110,231,183,.35);
+    }
+    button:active{ transform: translateY(1px); }
+    button:disabled{ opacity:.55; cursor:not-allowed; }
+
+    .btn-primary{
+      background: linear-gradient(90deg, rgba(16,185,129,.35), rgba(110,231,183,.22));
+      border-color: rgba(110,231,183,.40);
+    }
+    .btn-secondary{
+      background: rgba(110,231,183,.12);
+    }
+
+    .hint{
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .imgs{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    @media(min-width: 720px){
+      .imgs{ grid-template-columns: 1fr 1fr; }
+    }
+
+    .imgbox{
+      border-radius: 18px;
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+    }
+    .imgbox img{ width:100%; display:block; }
+    .cap{
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,.08);
+    }
+
+    .stats{
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    @media(max-width: 980px){
+      .stats{ grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat{
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.16);
+    }
+    .stat .k{
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: .2px;
+    }
+    .stat .v{
+      font-size: 26px;
+      font-weight: 800;
+      margin-top: 6px;
+      line-height: 1.0;
+    }
+
+    .bar{
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.10);
+      overflow:hidden;
+      margin-top: 12px;
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .bar > div{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, rgba(110,231,183,.95), rgba(16,185,129,.95));
+      transition: width .35s ease;
+    }
+
+    .metaRow{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .msg{
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    .msg.ok{ color: var(--ok); }
+    .msg.err{ color: var(--err); }
+
+    a{ color: var(--g1); text-decoration:none; }
+    a:hover{ text-decoration:underline; }
+
+    .sideTitle{
+      font-size: 18px;
+      font-weight: 800;
+      margin: 2px 0 10px;
+    }
+
+    .sideBlock{
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid rgba(110,231,183,.18);
+      background: rgba(0,0,0,.14);
+    }
+
+    .sideList{
+      margin: 0;
+      padding-left: 16px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+    .mini{
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>🌿 Анализ заполненности зала</h1>
+      <div class="subtitle">Детекция людей и стульев (YOLOv8) + подсчёт и отчёты</div>
+    </div>
+    <div class="pill">FastAPI • YOLOv8 • Reports</div>
+  </div>
+
+  <div class="grid">
+
+    <!-- LEFT -->
+    <div class="card">
+      <div class="row">
+        <div style="flex:1 1 520px;">
+          <input id="file" type="file" accept="image/*" />
+          <div class="hint">
+            Загрузи изображение зала → нажми <b>Обработать</b>.
+            Затем можешь скачать отчёты <b>Excel/PDF</b> по всей истории запросов.
+          </div>
+
+          <div class="btns">
+            <button id="btn" class="btn-primary" disabled>🚀 Обработать</button>
+            <button class="btn-secondary" onclick="window.open('/api/report/excel')">📊 Скачать Excel</button>
+            <button class="btn-secondary" onclick="window.open('/api/report/pdf')">📄 Скачать PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="imgs" id="imgs" style="display:none;">
+        <div class="imgbox">
+          <img id="imgIn" alt="input" />
+          <div class="cap">Входное изображение</div>
+        </div>
+        <div class="imgbox">
+          <img id="imgOut" alt="output" />
+          <div class="cap">Результат: bbox (люди/стулья)</div>
+        </div>
+      </div>
+
+      <div class="stats" id="stats" style="display:none;">
+        <div class="stat"><div class="k">Стульев</div><div class="v" id="chairs">—</div></div>
+        <div class="stat"><div class="k">Людей</div><div class="v" id="people">—</div></div>
+        <div class="stat"><div class="k">Занято</div><div class="v" id="occ">—</div></div>
+        <div class="stat"><div class="k">Свободно</div><div class="v" id="free">—</div></div>
+        <div class="stat"><div class="k">Время (ms)</div><div class="v" id="time">—</div></div>
+      </div>
+
+      <div class="bar" id="barWrap" style="display:none;">
+        <div id="bar"></div>
+      </div>
+
+      <div class="metaRow" id="metaRow" style="display:none;">
+        <div id="fillText">Заполненность: —</div>
+        <div id="fileInfo"></div>
+      </div>
+
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="card">
+      <div class="sideTitle">Навигация</div>
+      <div class="sideBlock">
+        <ul class="sideList">
+          <li><a href="/docs" target="_blank">Swagger /docs</a></li>
+          <li><a href="/api/history" target="_blank">История запросов /api/history</a></li>
+          <li>Отчёты формируются по <b>history.json</b> автоматически</li>
+        </ul>
+      </div>
+
+      <div class="mini">
+        Подсказка: если стулья детектятся хуже — попробуй фото ближе или под меньшим углом.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const fileEl = document.getElementById('file');
+  const btn = document.getElementById('btn');
+  const msg = document.getElementById('msg');
+
+  const imgs = document.getElementById('imgs');
+  const imgIn = document.getElementById('imgIn');
+  const imgOut = document.getElementById('imgOut');
+
+  const stats = document.getElementById('stats');
+  const chairsEl = document.getElementById('chairs');
+  const peopleEl = document.getElementById('people');
+  const occEl = document.getElementById('occ');
+  const freeEl = document.getElementById('free');
+  const timeEl = document.getElementById('time');
+
+  const barWrap = document.getElementById('barWrap');
+  const bar = document.getElementById('bar');
+  const fillText = document.getElementById('fillText');
+  const metaRow = document.getElementById('metaRow');
+  const fileInfo = document.getElementById('fileInfo');
+
+  let chosenFile = null;
+
+  fileEl.addEventListener('change', () => {
+    chosenFile = fileEl.files && fileEl.files[0] ? fileEl.files[0] : null;
+    btn.disabled = !chosenFile;
+
+    msg.textContent = chosenFile ? `Выбран файл: ${chosenFile.name}` : '';
+    msg.className = 'msg';
+
+    if (chosenFile) fileInfo.textContent = `${(chosenFile.size/1024/1024).toFixed(2)} MB`;
+  });
+
+  btn.addEventListener('click', async () => {
+    if (!chosenFile) return;
+    btn.disabled = true;
+    msg.textContent = '⏳ Обработка...';
+    msg.className = 'msg';
+
+    const fd = new FormData();
+    fd.append('file', chosenFile);
+
+    try {
+      const res = await fetch('/api/process', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      imgs.style.display = 'grid';
+      stats.style.display = 'grid';
+      barWrap.style.display = 'block';
+      metaRow.style.display = 'flex';
+
+      imgIn.src = data.input_image_url;
+      imgOut.src = data.output_image_url;
+
+      chairsEl.textContent = data.chairs_detected;
+      peopleEl.textContent = data.people_detected;
+      occEl.textContent = data.occupied_chairs;
+      freeEl.textContent = data.free_chairs;
+      timeEl.textContent = data.inference_ms;
+
+      const fill = Number(data.occupancy_percent || 0);
+      bar.style.width = `${Math.max(0, Math.min(100, fill))}%`;
+      fillText.textContent = `Заполненность: ${fill}%`;
+
+      msg.textContent = 'Готово ✅';
+      msg.className = 'msg ok';
+    } catch (e) {
+      msg.textContent = `Ошибка: ${e.message || e}`;
+      msg.className = 'msg err';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>
